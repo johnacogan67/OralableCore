@@ -5,7 +5,7 @@
 //  Created: January 29, 2026
 //
 //  Manages state transition event files with:
-//  - Daily file naming (oralable_events_YYYY-MM-DD.csv)
+//  - Daily file naming (mam_events_YYYY-MM-DD.csv)
 //  - 14-day retention with automatic cleanup
 //  - Append to existing file on reconnect
 //  - Thread-safe file operations
@@ -24,8 +24,11 @@ public final class StateEventFileManager: @unchecked Sendable {
     /// Directory name for event files
     public static let directoryName = "OralableEvents"
 
-    /// File name prefix
-    public static let filePrefix = "oralable_events_"
+    /// File name prefix for new files.
+    public static let filePrefix = "mam_events_"
+
+    /// Older nights used this prefix. Listing and cleanup still see them.
+    public static let legacyFilePrefix = "oralable_events_"
 
     /// File extension
     public static let fileExtension = "csv"
@@ -201,8 +204,22 @@ public final class StateEventFileManager: @unchecked Sendable {
 
         return contents
             .filter { $0.pathExtension == Self.fileExtension }
-            .filter { $0.lastPathComponent.hasPrefix(Self.filePrefix) }
+            .filter { Self.isEventFile($0.lastPathComponent) }
             .sorted { $0.lastPathComponent > $1.lastPathComponent } // Most recent first
+    }
+
+    private static func isEventFile(_ name: String) -> Bool {
+        name.hasPrefix(filePrefix) || name.hasPrefix(legacyFilePrefix)
+    }
+
+    fileprivate static func dateString(fromFileName name: String) -> String {
+        if name.hasPrefix(filePrefix) {
+            return String(name.dropFirst(filePrefix.count))
+        }
+        if name.hasPrefix(legacyFilePrefix) {
+            return String(name.dropFirst(legacyFilePrefix.count))
+        }
+        return name
     }
 
     /// Get events from a specific file
@@ -241,7 +258,7 @@ public final class StateEventFileManager: @unchecked Sendable {
         for fileURL in files {
             // Extract date from filename
             let filename = fileURL.deletingPathExtension().lastPathComponent
-            let dateString = String(filename.dropFirst(Self.filePrefix.count))
+            let dateString = Self.dateString(fromFileName: filename)
 
             guard let fileDate = formatter.date(from: dateString) else {
                 continue
@@ -348,8 +365,8 @@ public struct StateEventStorageStats: Sendable {
         let oldestName = oldest.deletingPathExtension().lastPathComponent
         let newestName = newest.deletingPathExtension().lastPathComponent
 
-        let oldestDate = String(oldestName.dropFirst(StateEventFileManager.filePrefix.count))
-        let newestDate = String(newestName.dropFirst(StateEventFileManager.filePrefix.count))
+        let oldestDate = StateEventFileManager.dateString(fromFileName: oldestName)
+        let newestDate = StateEventFileManager.dateString(fromFileName: newestName)
 
         if oldestDate == newestDate {
             return oldestDate

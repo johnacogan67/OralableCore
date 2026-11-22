@@ -444,8 +444,7 @@ public struct BLEDataParser: Sendable {
     public static func parseTGMBatteryData(_ data: Data) -> BatteryData? {
         guard let millivolts = parseBatteryMillivolts(data) else { return nil }
         
-        // Oralable remapped gauge (FW >= 1.0.68): 3.61V = 0%, 4.35V = 100%
-        let percentage = Int(min(100, max(0, (millivolts - 3610) * 100 / 740)))
+        let percentage = BatteryConversion.voltageToPercentageInt(millivolts: millivolts)
         
         return BatteryData(
             percentage: percentage,

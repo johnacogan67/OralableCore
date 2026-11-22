@@ -22,7 +22,7 @@ public final class PPGProcessor {
         minBPM: Double = AlgorithmSpec.minHeartRate,
         maxBPM: Double = AlgorithmSpec.maxHeartRate,
         minStdForDetection: Double = 1.0
-    ) -> (bpm: Int, quality: Double)? {
+    ) -> (bpm: Int, quality: Double, hrvMs: Double?)? {
         guard signal.count >= Int(sampleRate * AlgorithmSpec.minSignalBufferSeconds) else { return nil }
 
         let mean = signal.reduce(0, +) / Double(signal.count)
@@ -60,7 +60,21 @@ public final class PPGProcessor {
         let peakFactor = min(1.0, Double(intervals.count) / 10.0)
         let quality = max(0, min(1.0, 0.6 * acdc + 0.4 * peakFactor))
 
-        return (bpm, quality)
+        return (bpm, quality, rmssdMs(intervals))
+    }
+
+    /// Root mean square of successive beat-interval differences, in milliseconds.
+    private static func rmssdMs(_ intervals: [Double]) -> Double? {
+        guard intervals.count >= 3 else { return nil }
+        var sum = 0.0
+        var count = 0
+        for index in 1..<intervals.count {
+            let deltaMs = (intervals[index] - intervals[index - 1]) * 1000.0
+            sum += deltaMs * deltaMs
+            count += 1
+        }
+        guard count > 0 else { return nil }
+        return sqrt(sum / Double(count))
     }
 
     /// SciPy-style prominence + minimum distance (matches `find_peaks` constraints in research tooling).

@@ -16,7 +16,7 @@ final class CloudKitTests: XCTestCase {
     func testSerializableSensorDataCreation() {
         let data = SerializableSensorData(
             timestamp: Date(),
-            deviceType: "Oralable",
+            deviceType: "MAM",
             ppgRed: 1000,
             ppgIR: 2000,
             ppgGreen: 1500,
@@ -95,10 +95,10 @@ final class CloudKitTests: XCTestCase {
 
     func testSerializableSensorDataArrayExtensions() {
         let readings = [
-            SerializableSensorData(timestamp: Date(), deviceType: "Oralable", heartRateBPM: 70),
-            SerializableSensorData(timestamp: Date(), deviceType: "Oralable", heartRateBPM: 72),
+            SerializableSensorData(timestamp: Date(), deviceType: "MAM", heartRateBPM: 70),
+            SerializableSensorData(timestamp: Date(), deviceType: "MAM", heartRateBPM: 72),
             SerializableSensorData(timestamp: Date(), deviceType: "ANR M40", emg: 100),
-            SerializableSensorData(timestamp: Date(), deviceType: "Oralable", heartRateBPM: 74)
+            SerializableSensorData(timestamp: Date(), deviceType: "MAM", heartRateBPM: 74)
         ]
 
         XCTAssertEqual(readings.oralableData.count, 3)
@@ -370,13 +370,13 @@ final class CloudKitTests: XCTestCase {
     // MARK: - DeviceType CloudKit Extension Tests
 
     func testDeviceTypeCloudKitIdentifier() {
-        XCTAssertEqual(DeviceType.oralable.cloudKitIdentifier, "Oralable")
+        XCTAssertEqual(DeviceType.oralable.cloudKitIdentifier, "MAM")
         XCTAssertEqual(DeviceType.anr.cloudKitIdentifier, "ANR M40")
         XCTAssertEqual(DeviceType.demo.cloudKitIdentifier, "Demo")
     }
 
     func testDeviceTypeFromCloudKit() {
-        XCTAssertEqual(DeviceType.fromCloudKit("Oralable"), .oralable)
+        XCTAssertEqual(DeviceType.fromCloudKit("MAM"), .oralable)
         XCTAssertEqual(DeviceType.fromCloudKit("ANR M40"), .anr)
         XCTAssertEqual(DeviceType.fromCloudKit("Demo"), .demo)
         XCTAssertEqual(DeviceType.fromCloudKit("Unknown"), .oralable) // Default
@@ -471,7 +471,7 @@ final class CloudKitTests: XCTestCase {
     func testSerializableSensorDataCodable() throws {
         let original = SerializableSensorData(
             timestamp: Date(),
-            deviceType: "Oralable",
+            deviceType: "MAM",
             ppgRed: 1000,
             ppgIR: 2000,
             ppgGreen: 1500,

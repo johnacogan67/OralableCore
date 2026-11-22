@@ -364,6 +364,11 @@ final class ProtocolTests: XCTestCase {
 
     func testDeviceTypeFromName() {
         XCTAssertEqual(DeviceType.from(deviceName: "Oralable Device"), .oralable)
+        XCTAssertTrue(DeviceType.isMAMClipName("Oralable"))
+        XCTAssertTrue(DeviceType.isMAMClipName("MAM"))
+        XCTAssertEqual(DeviceType.patientDisplayName("Oralable"), "MAM")
+        XCTAssertEqual(DeviceType.patientDisplayName("MAM"), "MAM")
+        XCTAssertFalse(DeviceType.isMAMClipName("ANR Muscle Sense"))
         XCTAssertEqual(DeviceType.from(deviceName: "ANR Muscle Sense"), .anr)
         XCTAssertEqual(DeviceType.from(deviceName: "Demo Device"), .demo)
         XCTAssertEqual(DeviceType.from(deviceName: "Unknown"), .oralable)  // Default

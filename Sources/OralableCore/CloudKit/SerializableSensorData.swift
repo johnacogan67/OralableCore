@@ -20,7 +20,7 @@ public struct SerializableSensorData: Codable, Sendable, Equatable, Identifiable
     public let timestamp: Date
 
     /// Device identification
-    /// "Oralable" or "ANR M40" - optional for backwards compatibility
+    /// "MAM" or "ANR M40"
     public let deviceType: String?
 
     // MARK: - PPG Data (Oralable device)
@@ -234,7 +234,7 @@ public extension DeviceType {
     var cloudKitIdentifier: String {
         switch self {
         case .oralable:
-            return "Oralable"
+            return "MAM"
         case .anr:
             return "ANR M40"
         case .demo:
@@ -245,7 +245,7 @@ public extension DeviceType {
     /// Create DeviceType from CloudKit identifier
     static func fromCloudKit(_ identifier: String) -> DeviceType {
         switch identifier {
-        case "Oralable":
+        case "MAM":
             return .oralable
         case "ANR M40":
             return .anr

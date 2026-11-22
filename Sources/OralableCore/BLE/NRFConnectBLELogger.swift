@@ -67,7 +67,7 @@ public final class NRFConnectBLELogger: @unchecked Sendable {
     }
 
     public func exportToFile(filename: String? = nil) throws -> URL {
-        let name = filename ?? "Oralable_nRFConnect_\(Int(Date().timeIntervalSince1970)).csv"
+        let name = filename ?? "MAM_nRFConnect_\(Int(Date().timeIntervalSince1970)).csv"
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(name)
         try csvContent().write(to: url, atomically: true, encoding: .utf8)
         return url

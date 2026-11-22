@@ -19,12 +19,36 @@ public struct HeartRateData: Codable, Sendable, Equatable {
     /// Timestamp of measurement
     public let timestamp: Date
 
+    /// RMSSD of the beat intervals in the window that produced this rate, in milliseconds.
+    public let hrvMs: Double?
+
     // MARK: - Initialization
 
-    public init(bpm: Double, quality: Double, timestamp: Date = Date()) {
+    public init(bpm: Double, quality: Double, timestamp: Date = Date(), hrvMs: Double? = nil) {
         self.bpm = bpm
         self.quality = max(0.0, min(1.0, quality))
         self.timestamp = timestamp
+        self.hrvMs = hrvMs
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case bpm, quality, timestamp, hrvMs
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        bpm = try container.decode(Double.self, forKey: .bpm)
+        quality = max(0.0, min(1.0, try container.decode(Double.self, forKey: .quality)))
+        timestamp = try container.decode(Date.self, forKey: .timestamp)
+        hrvMs = try container.decodeIfPresent(Double.self, forKey: .hrvMs)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(bpm, forKey: .bpm)
+        try container.encode(quality, forKey: .quality)
+        try container.encode(timestamp, forKey: .timestamp)
+        try container.encodeIfPresent(hrvMs, forKey: .hrvMs)
     }
 
     // MARK: - Computed Properties

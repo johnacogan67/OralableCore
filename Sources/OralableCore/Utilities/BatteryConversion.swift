@@ -2,33 +2,37 @@
 //  BatteryConversion.swift
 //  OralableCore
 //
-//  Oralable CG-320B user gauge — matches firmware battery_voltage_to_percent
-//  (FW >= 1.0.68): 4.35 V = 100%, 3.61 V = remapped 0% (operational empty).
+//  LP270829 user gauge — matches firmware battery_voltage_to_percent
+//  on Gen 2 (CONFIG_ORALABLE_GAUGE_VMIN_MV / VMAX_MV): 3.30 V = 0%, 4.20 V = 100%.
+//  Chemistry logs stay on the 3.00–4.35 V divider span and are not the fuel gauge.
 //
 
 import Foundation
 
 // MARK: - Battery Conversion Utilities
 
-/// Converts battery voltage to percentage using the Oralable remapped linear gauge.
+/// Converts battery voltage to percentage using the LP270829 linear gauge.
 public struct BatteryConversion: Sendable {
 
-    // MARK: - Voltage Constants (aligned with oralable_nrf battery.c)
+    // MARK: - Voltage Constants (aligned with oralable_nrf app/src/battery.c)
 
-    /// Fully charged voltage (mV) — CG320B Vmax
-    public static let voltageMax: Int32 = 4350
+    /// Charger float (mV) — LP270829 user-gauge 100%
+    public static let voltageMax: Int32 = 4200
 
-    /// Remapped empty / soft floor (mV) — operational 0%, not chemistry empty (~3000)
-    public static let voltageMin: Int32 = 3610
+    /// Gauge empty (mV) — operational 0%, not chemistry empty
+    public static let voltageMin: Int32 = 3300
 
     /// Chemistry empty (mV) — diagnostic % only
     public static let chemistryVoltageMin: Int32 = 3000
 
-    /// Low battery warning threshold (mV) — ~15% on remapped gauge
-    public static let voltageLowWarning: Int32 = 3720
+    /// Chemistry full (mV) — ADC divider peak, not charger float
+    public static let chemistryVoltageMax: Int32 = 4350
 
-    /// Critical / soft-floor adjacent (mV)
-    public static let voltageCritical: Int32 = 3610
+    /// Low battery warning (mV) — 20% on the 3300–4200 mV gauge (3480 mV)
+    public static let voltageLowWarning: Int32 = 3480
+
+    /// Critical / gauge empty (mV)
+    public static let voltageCritical: Int32 = 3300
 
     // MARK: - Conversion Methods
 
@@ -39,7 +43,7 @@ public struct BatteryConversion: Sendable {
         return linearPercentage(millivolts: millivolts)
     }
 
-    /// Linear map matching firmware: (V - 3610) * 100 / (4350 - 3610)
+    /// Linear map matching firmware: (V - 3300) * 100 / (4200 - 3300)
     public static func linearPercentage(millivolts: Int32) -> Double {
         if millivolts >= voltageMax {
             return 100.0
@@ -54,13 +58,13 @@ public struct BatteryConversion: Sendable {
 
     /// Full chemistry span: 3.0 V = 0%, 4.35 V = 100% (logs / diagnostics).
     public static func chemistryPercentage(millivolts: Int32) -> Double {
-        if millivolts >= voltageMax {
+        if millivolts >= chemistryVoltageMax {
             return 100.0
         }
         if millivolts <= chemistryVoltageMin {
             return 0.0
         }
-        let range = Double(voltageMax - chemistryVoltageMin)
+        let range = Double(chemistryVoltageMax - chemistryVoltageMin)
         let pct = Double(millivolts - chemistryVoltageMin) * 100.0 / range
         return min(100.0, max(0.0, pct))
     }
@@ -69,9 +73,16 @@ public struct BatteryConversion: Sendable {
         return Int(chemistryPercentage(millivolts: millivolts).rounded())
     }
 
-    /// Convert voltage to percentage with rounding to integer
+    /// Integer percent. Truncates like firmware `(V - Vmin) * 100 / (Vmax - Vmin)`.
     public static func voltageToPercentageInt(millivolts: Int32) -> Int {
-        return Int(voltageToPercentage(millivolts: millivolts).rounded())
+        if millivolts >= voltageMax {
+            return 100
+        }
+        if millivolts <= voltageMin {
+            return 0
+        }
+        let range = voltageMax - voltageMin
+        return Int((millivolts - voltageMin) * 100 / range)
     }
 
     // MARK: - Status Methods

@@ -75,6 +75,16 @@ final class BLEConstantsTests: XCTestCase {
             onDock: false, chargeActive: false, worn: false, deviceState: 0, batteryPercent: 40
         )
         XCTAssertEqual(bench.operationalState(userPlacementMode: 2), .benchIdle)
+        XCTAssertEqual(
+            DeviceOperationalState.withoutFirmware(userPlacementMode: 3),
+            .onBody
+        )
+        XCTAssertEqual(
+            DeviceOperationalState.withoutFirmware(userPlacementMode: 2),
+            .benchIdle
+        )
+        XCTAssertEqual(DeviceType.oralable.displayName, "MAM")
+        XCTAssertEqual(DeviceType.from(deviceName: "MAM"), .oralable)
     }
 
     func testStatusLEDMirrorOnChargerFlashing() {
@@ -569,8 +579,8 @@ final class BLEDataParserTests: XCTestCase {
 
     func testParseTGMBatteryDataValid() {
         var data = Data()
-        // Remapped gauge: (3980 - 3610) * 100 / 740 = 50%
-        var millivolts: Int32 = 3980
+        // LP270829 gauge: (3750 - 3300) * 100 / 900 = 50%
+        var millivolts: Int32 = 3750
 
         data.append(contentsOf: withUnsafeBytes(of: &millivolts) { Array($0) })
 
@@ -582,7 +592,7 @@ final class BLEDataParserTests: XCTestCase {
 
     func testParseTGMBatteryDataFullCharge() {
         var data = Data()
-        var millivolts: Int32 = 4350
+        var millivolts: Int32 = 4200
 
         data.append(contentsOf: withUnsafeBytes(of: &millivolts) { Array($0) })
 
@@ -594,7 +604,7 @@ final class BLEDataParserTests: XCTestCase {
 
     func testParseTGMBatteryDataLowBattery() {
         var data = Data()
-        var millivolts: Int32 = 3610  // Remapped 0%
+        var millivolts: Int32 = 3300  // Gauge 0%
 
         data.append(contentsOf: withUnsafeBytes(of: &millivolts) { Array($0) })
 
@@ -606,7 +616,7 @@ final class BLEDataParserTests: XCTestCase {
 
     func testParseTGMBatteryDataBelowSoftFloor() {
         var data = Data()
-        var millivolts: Int32 = 3300  // Below remapped 0%, still valid mV
+        var millivolts: Int32 = 3000  // Below gauge 0%, still a valid millivolt reading
 
         data.append(contentsOf: withUnsafeBytes(of: &millivolts) { Array($0) })
 

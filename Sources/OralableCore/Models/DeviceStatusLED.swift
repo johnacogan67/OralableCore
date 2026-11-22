@@ -97,14 +97,14 @@ public extension TGMDeviceStatus {
                     color: .green,
                     pattern: .solid,
                     accessibilityLabel: "Hold green status LED",
-                    detail: "On Oralable case — hold (brief green pulse; cell in hold range)."
+                    detail: "On MAM case — hold (brief green pulse; cell in hold range)."
                 )
             }
             return DeviceStatusLEDRepresentation(
                 color: .green,
                 pattern: .flashing,
                 accessibilityLabel: "Flashing green status LED",
-                detail: "On Oralable case — charging, or taper below hold voltage."
+                detail: "On MAM case — charging, or taper below hold voltage."
             )
         }
 

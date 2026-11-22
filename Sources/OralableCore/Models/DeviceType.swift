@@ -18,7 +18,10 @@ public enum DeviceType: String, CaseIterable, Codable, Sendable {
 
     /// Display name for the device type
     public var displayName: String {
-        return rawValue
+        switch self {
+        case .oralable: return "MAM"
+        case .anr, .demo: return rawValue
+        }
     }
 
     /// SF Symbol icon name for the device type
@@ -129,18 +132,30 @@ public enum DeviceType: String, CaseIterable, Codable, Sendable {
 
     // MARK: - Helper Methods
 
+    /// Advertised name of the clip, including units that still say Oralable on the radio.
+    public static func isMAMClipName(_ name: String) -> Bool {
+        let n = name.lowercased()
+        if n.contains("oralable") { return true }
+        return n == "mam" || n.hasPrefix("mam-") || n.hasPrefix("mam ")
+    }
+
+    /// Name shown in the patient app.
+    public static func patientDisplayName(_ advertised: String) -> String {
+        isMAMClipName(advertised) ? "MAM" : advertised
+    }
+
     /// Determine device type from a device name string
     /// - Parameter name: The device name (e.g., from BLE advertisement)
     /// - Returns: The matched device type, or `.oralable` as default
     public static func from(deviceName name: String?) -> DeviceType {
         guard let name = name else { return .oralable }
 
-        if name.contains("Oralable") {
-            return .oralable
-        } else if name.contains("ANR") || name.contains("Muscle") {
+        if name.contains("ANR") || name.contains("Muscle") {
             return .anr
         } else if name.contains("Demo") {
             return .demo
+        } else if name.contains("Oralable") || name.contains("MAM") {
+            return .oralable
         }
 
         return .oralable

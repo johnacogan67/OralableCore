@@ -21,7 +21,7 @@ public enum DeviceOperationalState: String, Sendable, Equatable {
 
     public var title: String {
         switch self {
-            case .onCharger: return "On Oralable case"
+            case .onCharger: return "On MAM case"
             case .benchIdle: return "Off case"
             case .onBody: return "On temple"
             case .vitalsReady: return "Vitals ready"
@@ -31,14 +31,36 @@ public enum DeviceOperationalState: String, Sendable, Equatable {
     public var detail: String {
         switch self {
         case .onCharger:
-            return "On the Oralable case. Sensors off. Clip LED off while linked."
+            return "On the MAM case. Sensors off. Clip LED off while linked."
         case .benchIdle:
-            return "Not worn. Place on the Oralable case or set Worn on temple."
+            return "Not worn. Place on the MAM case or set Worn on temple."
         case .onBody:
             return "Pad or tape on the temple. Waiting for stable PPG."
         case .vitalsReady:
             return "Heart rate and SpO2 quality sufficient for display."
         }
+    }
+
+    /// State when the phone has no firmware status yet (demo clip, or status not read).
+    /// Worn placement must not fall back to off-case.
+    public static func withoutFirmware(
+        userPlacementMode: UInt8,
+        heartRateQuality: Double? = nil,
+        spo2Quality: Double? = nil,
+        vitalsQualityThreshold: Double = 0.5
+    ) -> DeviceOperationalState {
+        if userPlacementMode == 1 {
+            return .onCharger
+        }
+        if userPlacementMode == 3 {
+            let hrOK = (heartRateQuality ?? 0) >= vitalsQualityThreshold
+            let spo2OK = (spo2Quality ?? 0) >= vitalsQualityThreshold
+            if hrOK && spo2OK {
+                return .vitalsReady
+            }
+            return .onBody
+        }
+        return .benchIdle
     }
 }
 

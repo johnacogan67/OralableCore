@@ -2,7 +2,8 @@
 //  BatteryConversionTests.swift
 //  OralableCoreTests
 //
-//  Remapped Oralable gauge (FW >= 1.0.68): 3610 mV = 0%, 4350 mV = 100%
+//  LP270829 user gauge: 3300 mV = 0%, 4200 mV = 100%.
+//  Chemistry logs stay 3000–4350 mV.
 //
 
 import XCTest
@@ -13,10 +14,11 @@ final class BatteryConversionTests: XCTestCase {
     // MARK: - Voltage Constants Tests
 
     func testVoltageConstants() {
-        XCTAssertEqual(BatteryConversion.voltageMax, 4350)
-        XCTAssertEqual(BatteryConversion.voltageMin, 3610)
-        XCTAssertEqual(BatteryConversion.voltageLowWarning, 3720)
-        XCTAssertEqual(BatteryConversion.voltageCritical, 3610)
+        XCTAssertEqual(BatteryConversion.voltageMax, 4200)
+        XCTAssertEqual(BatteryConversion.voltageMin, 3300)
+        XCTAssertEqual(BatteryConversion.voltageLowWarning, 3480)
+        XCTAssertEqual(BatteryConversion.voltageCritical, 3300)
+        XCTAssertEqual(BatteryConversion.chemistryVoltageMax, 4350)
     }
 
     func testVoltageConstantsRelationship() {
@@ -28,7 +30,7 @@ final class BatteryConversionTests: XCTestCase {
     // MARK: - Voltage to Percentage Conversion Tests
 
     func testVoltageToPercentageFullCharge() {
-        XCTAssertEqual(BatteryConversion.voltageToPercentage(millivolts: 4350), 100.0)
+        XCTAssertEqual(BatteryConversion.voltageToPercentage(millivolts: 4200), 100.0)
     }
 
     func testVoltageToPercentageAboveMax() {
@@ -36,7 +38,7 @@ final class BatteryConversionTests: XCTestCase {
     }
 
     func testVoltageToPercentageEmpty() {
-        XCTAssertEqual(BatteryConversion.voltageToPercentage(millivolts: 3610), 0.0)
+        XCTAssertEqual(BatteryConversion.voltageToPercentage(millivolts: 3300), 0.0)
     }
 
     func testVoltageToPercentageBelowMin() {
@@ -45,17 +47,16 @@ final class BatteryConversionTests: XCTestCase {
     }
 
     func testVoltageToPercentageMidRange() {
-        // (3980 - 3610) * 100 / 740 = 50
-        XCTAssertEqual(BatteryConversion.voltageToPercentage(millivolts: 3980), 50.0, accuracy: 0.5)
-        // (3980 + half range toward max roughly) — 75%: 3610 + 0.75*740 = 4165
-        XCTAssertEqual(BatteryConversion.voltageToPercentage(millivolts: 4165), 75.0, accuracy: 0.5)
-        // Soft floor
-        XCTAssertEqual(BatteryConversion.voltageToPercentage(millivolts: 3610), 0.0, accuracy: 0.1)
+        // (3750 - 3300) * 100 / 900 = 50
+        XCTAssertEqual(BatteryConversion.voltageToPercentage(millivolts: 3750), 50.0, accuracy: 0.5)
+        // 75%: 3300 + 0.75*900 = 3975
+        XCTAssertEqual(BatteryConversion.voltageToPercentage(millivolts: 3975), 75.0, accuracy: 0.5)
+        XCTAssertEqual(BatteryConversion.voltageToPercentage(millivolts: 3300), 0.0, accuracy: 0.1)
     }
 
     func testVoltageToPercentageMonotonicity() {
         var previousPercentage = 0.0
-        for voltage: Int32 in stride(from: 3610, through: 4350, by: 50) {
+        for voltage: Int32 in stride(from: 3300, through: 4200, by: 50) {
             let percentage = BatteryConversion.voltageToPercentage(millivolts: voltage)
             XCTAssertGreaterThanOrEqual(percentage, previousPercentage,
                 "Voltage \(voltage)mV should have >= percentage than lower voltages")
@@ -66,23 +67,27 @@ final class BatteryConversionTests: XCTestCase {
     // MARK: - Integer Percentage Tests
 
     func testVoltageToPercentageInt() {
-        XCTAssertEqual(BatteryConversion.voltageToPercentageInt(millivolts: 4350), 100)
-        XCTAssertEqual(BatteryConversion.voltageToPercentageInt(millivolts: 3610), 0)
-        XCTAssertEqual(BatteryConversion.voltageToPercentageInt(millivolts: 3980), 50)
+        XCTAssertEqual(BatteryConversion.voltageToPercentageInt(millivolts: 4200), 100)
+        XCTAssertEqual(BatteryConversion.voltageToPercentageInt(millivolts: 3300), 0)
+        XCTAssertEqual(BatteryConversion.voltageToPercentageInt(millivolts: 3750), 50)
+        // 16 Nov 2026 phone log: 4048 mV was 59% on the old 3.61–4.35 V line.
+        // Firmware integer map: (4048 - 3300) * 100 / 900 = 83.
+        XCTAssertEqual(BatteryConversion.voltageToPercentageInt(millivolts: 4048), 83)
+        XCTAssertEqual(BatteryConversion.voltageToPercentageInt(millivolts: 4199), 99)
     }
 
     // MARK: - Linear Percentage Tests
 
     func testLinearPercentageFullCharge() {
-        XCTAssertEqual(BatteryConversion.linearPercentage(millivolts: 4350), 100.0)
+        XCTAssertEqual(BatteryConversion.linearPercentage(millivolts: 4200), 100.0)
     }
 
     func testLinearPercentageEmpty() {
-        XCTAssertEqual(BatteryConversion.linearPercentage(millivolts: 3610), 0.0)
+        XCTAssertEqual(BatteryConversion.linearPercentage(millivolts: 3300), 0.0)
     }
 
     func testLinearPercentageMidRange() {
-        XCTAssertEqual(BatteryConversion.linearPercentage(millivolts: 3980), 50.0, accuracy: 0.1)
+        XCTAssertEqual(BatteryConversion.linearPercentage(millivolts: 3750), 50.0, accuracy: 0.1)
     }
 
     func testLinearPercentageClamping() {
@@ -91,7 +96,7 @@ final class BatteryConversionTests: XCTestCase {
     }
 
     func testVoltageToPercentageMatchesLinear() {
-        for voltage: Int32 in stride(from: 3610, through: 4350, by: 100) {
+        for voltage: Int32 in stride(from: 3300, through: 4200, by: 100) {
             let curve = BatteryConversion.voltageToPercentage(millivolts: voltage)
             let linear = BatteryConversion.linearPercentage(millivolts: voltage)
             XCTAssertEqual(curve, linear, accuracy: 0.01)
@@ -114,12 +119,12 @@ final class BatteryConversionTests: XCTestCase {
     }
 
     func testBatteryStatusFromVoltage() {
-        XCTAssertEqual(BatteryConversion.batteryStatus(millivolts: 4350), .excellent)
-        XCTAssertEqual(BatteryConversion.batteryStatus(millivolts: 4165), .good)
-        XCTAssertEqual(BatteryConversion.batteryStatus(millivolts: 3980), .good)
-        // ~12%: 3610 + 0.12*740 ≈ 3700
-        XCTAssertEqual(BatteryConversion.batteryStatus(millivolts: 3700), .low)
-        XCTAssertEqual(BatteryConversion.batteryStatus(millivolts: 3610), .critical)
+        XCTAssertEqual(BatteryConversion.batteryStatus(millivolts: 4200), .excellent)
+        XCTAssertEqual(BatteryConversion.batteryStatus(millivolts: 3975), .good)
+        XCTAssertEqual(BatteryConversion.batteryStatus(millivolts: 3750), .good)
+        // 10%: 3300 + 0.10*900 = 3390
+        XCTAssertEqual(BatteryConversion.batteryStatus(millivolts: 3390), .low)
+        XCTAssertEqual(BatteryConversion.batteryStatus(millivolts: 3300), .critical)
     }
 
     func testNeedsCharging() {
@@ -133,8 +138,8 @@ final class BatteryConversionTests: XCTestCase {
     }
 
     func testFormatVoltage() {
-        XCTAssertEqual(BatteryConversion.formatVoltage(millivolts: 4350), "4.35V")
-        XCTAssertEqual(BatteryConversion.formatVoltage(millivolts: 3610), "3.61V")
+        XCTAssertEqual(BatteryConversion.formatVoltage(millivolts: 4200), "4.20V")
+        XCTAssertEqual(BatteryConversion.formatVoltage(millivolts: 3300), "3.30V")
     }
 
     func testFormatPercentage() {
@@ -146,8 +151,10 @@ final class BatteryConversionTests: XCTestCase {
         XCTAssertEqual(BatteryConversion.chemistryPercentageInt(millivolts: 4350), 100)
         // Mid chemistry: (3675 - 3000) * 100 / 1350 = 50
         XCTAssertEqual(BatteryConversion.chemistryPercentageInt(millivolts: 3675), 50)
-        // Soft-floor voltage still has chemistry headroom: (3610-3000)*100/1350 ≈ 45
-        XCTAssertEqual(BatteryConversion.chemistryPercentageInt(millivolts: 3610), 45)
-        XCTAssertEqual(BatteryConversion.voltageToPercentageInt(millivolts: 3610), 0)
+        // Gauge empty still has chemistry headroom: (3300-3000)*100/1350 ≈ 22
+        XCTAssertEqual(BatteryConversion.chemistryPercentageInt(millivolts: 3300), 22)
+        XCTAssertEqual(BatteryConversion.voltageToPercentageInt(millivolts: 3300), 0)
+        // 16 Nov phone log chemistry at 4048 mV was 78% on the 3.00–4.35 V span.
+        XCTAssertEqual(BatteryConversion.chemistryPercentageInt(millivolts: 4048), 78)
     }
 }

@@ -167,7 +167,7 @@ public struct EventCSVExporter: Sendable {
     ) throws -> URL {
         let csv = exportToCSV(events: events, options: options)
 
-        let fileName = filename ?? "oralable_events_\(Int(Date().timeIntervalSince1970)).csv"
+        let fileName = filename ?? "mam_events_\(Int(Date().timeIntervalSince1970)).csv"
         let documentsPath = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         let fileURL = documentsPath.appendingPathComponent(fileName)
 
@@ -190,7 +190,7 @@ public struct EventCSVExporter: Sendable {
         let timestamp = dateFormatter.string(from: Date())
 
         let userPart = userIdentifier.map { "_\(String($0.prefix(8)))" } ?? ""
-        let filename = "oralable_events\(userPart)_\(timestamp).csv"
+        let filename = "mam_events\(userPart)_\(timestamp).csv"
 
         // Use cache directory for temporary files
         let fileManager = FileManager.default
